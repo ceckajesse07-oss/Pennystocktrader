@@ -1,0 +1,36 @@
+{
+  "name": "pennystocktrader",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.22.0",
+  "type": "module",
+  "scripts": {
+    "install": "pnpm --filter @pennystocktrader/db db:generate",
+    "build": "turbo build",
+    "dev": "turbo dev --filter=@pennystocktrader/api",
+    "dev:infra": "docker compose up -d postgres redis",
+    "dev:down": "docker compose down --remove-orphans",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "test:e2e": "pnpm --filter @pennystocktrader/api test:e2e",
+    "format": "prettier --check .",
+    "db:generate": "pnpm --filter @pennystocktrader/db db:generate",
+    "db:migrate": "pnpm --filter @pennystocktrader/db db:migrate",
+    "db:seed": "pnpm --filter @pennystocktrader/db db:seed",
+    "setup:local": "pnpm dev:infra && pnpm db:migrate && pnpm db:seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^24.10.1",
+    "eslint": "^9.39.1",
+    "globals": "^16.5.0",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.6",
+    "turbo": "^2.5.8",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.2",
+    "vitest": "^4.0.8",
+    "dotenv-cli": "^8.0.0"
+  }
+}

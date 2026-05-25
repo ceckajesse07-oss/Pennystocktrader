@@ -1,0 +1,21 @@
+{
+  "name": "@pennystocktrader/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "dev": "dotenv -e ../../.env -- tsx watch src/server.ts",
+    "start": "dotenv -e ../../.env -- tsx src/server.ts",
+    "lint": "eslint src scripts --ext .ts,.mts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:e2e": "tsx scripts/e2e.mts"
+  },
+  "dependencies": {
+    "@pennystocktrader/config": "workspace:*",
+    "@pennystocktrader/contracts": "workspace:*",
+    "@pennystocktrader/db": "workspace:*",
+    "fastify": "^5.6.1"
+  }
+}
