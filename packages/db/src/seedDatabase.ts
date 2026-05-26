@@ -10,8 +10,10 @@ export async function seedDatabase(client: PrismaClient = prisma) {
   const demo = buildDemoSeedInput();
   const demoSymbols = Array.from(
     new Set([
+      ...demo.instruments.map((instrument) => instrument.symbol),
+      ...demo.instrumentQuoteSnapshots.map((snapshot) => snapshot.symbol),
+      ...demo.instrumentBars1m.map((bar) => bar.symbol),
       ...demo.watchlist.items.map((item) => item.symbol),
-      ...demo.quoteSnapshots.map((snapshot) => snapshot.symbol),
       ...demo.newsItems.map((item) => item.symbol),
     ]),
   );
@@ -59,10 +61,48 @@ export async function seedDatabase(client: PrismaClient = prisma) {
     }
 
     await tx.watchlist.deleteMany({ where: { userId: user.id } });
-    await tx.quoteSnapshot.deleteMany({
-      where: { symbol: { in: demoSymbols } },
+    await tx.instrumentBar1m.deleteMany({
+      where: {
+        instrument: {
+          symbol: { in: demoSymbols },
+        },
+      },
+    });
+    await tx.instrumentQuoteSnapshot.deleteMany({
+      where: {
+        instrument: {
+          symbol: { in: demoSymbols },
+        },
+      },
     });
     await tx.newsItem.deleteMany({ where: { symbol: { in: demoSymbols } } });
+
+    for (const instrument of demo.instruments) {
+      await tx.instrument.upsert({
+        where: { symbol: instrument.symbol },
+        update: {
+          exchange: instrument.exchange,
+          isActive: true,
+          name: instrument.name,
+        },
+        create: {
+          exchange: instrument.exchange,
+          isActive: true,
+          name: instrument.name,
+          symbol: instrument.symbol,
+        },
+      });
+    }
+
+    const instruments = await tx.instrument.findMany({
+      where: {
+        symbol: { in: demo.instruments.map((instrument) => instrument.symbol) },
+      },
+      select: { id: true, symbol: true },
+    });
+    const instrumentIds = new Map(
+      instruments.map((instrument) => [instrument.symbol, instrument.id]),
+    );
 
     const [orderSeed] = demo.orders;
     const order = await tx.order.create({
@@ -129,7 +169,34 @@ export async function seedDatabase(client: PrismaClient = prisma) {
       })),
     });
 
-    await tx.quoteSnapshot.createMany({ data: demo.quoteSnapshots });
+    await tx.instrumentQuoteSnapshot.createMany({
+      data: demo.instrumentQuoteSnapshots.map((snapshot) => ({
+        askPrice: snapshot.askPrice,
+        asOf: snapshot.asOf,
+        bidPrice: snapshot.bidPrice,
+        changeAmount: snapshot.changeAmount,
+        changePercent: snapshot.changePercent,
+        instrumentId: instrumentIds.get(snapshot.symbol)!,
+        lastPrice: snapshot.lastPrice,
+        sourceDelayMinutes: snapshot.sourceDelayMinutes,
+        sourceProvider: snapshot.sourceProvider,
+        volume: snapshot.volume,
+      })),
+    });
+    await tx.instrumentBar1m.createMany({
+      data: demo.instrumentBars1m.map((bar) => ({
+        bucketStart: bar.bucketStart,
+        closePrice: bar.closePrice,
+        highPrice: bar.highPrice,
+        instrumentId: instrumentIds.get(bar.symbol)!,
+        lowPrice: bar.lowPrice,
+        openPrice: bar.openPrice,
+        quoteCount: bar.quoteCount,
+        sourceDelayMinutes: bar.sourceDelayMinutes,
+        sourceProvider: bar.sourceProvider,
+        volume: bar.volume,
+      })),
+    });
     await tx.newsItem.createMany({ data: demo.newsItems });
 
     return {

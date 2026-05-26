@@ -32,4 +32,14 @@ if (overview.wallet.startingBalance !== 1000) {
   );
 }
 
+if (overview.marketData.supportedUniverseCount < 50) {
+  throw new Error(
+    `Expected at least 50 supported market symbols, received ${overview.marketData.supportedUniverseCount}`,
+  );
+}
+
+if (!overview.marketData.providerSources.length) {
+  throw new Error('Expected at least one market-data provider source.');
+}
+
 console.info(`E2E checks passed against ${baseUrl}`);

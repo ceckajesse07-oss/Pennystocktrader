@@ -24,7 +24,9 @@ describe('buildDemoSeedInput', () => {
     expect(seed.executions).toHaveLength(1);
     expect(seed.alerts).toHaveLength(1);
     expect(seed.automationRules).toHaveLength(1);
-    expect(seed.quoteSnapshots).toHaveLength(1);
+    expect(seed.instruments).toHaveLength(60);
+    expect(seed.instrumentQuoteSnapshots).toHaveLength(60);
+    expect(seed.instrumentBars1m).toHaveLength(60);
     expect(seed.newsItems).toHaveLength(1);
   });
 });

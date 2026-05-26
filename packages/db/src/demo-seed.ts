@@ -6,8 +6,14 @@ import {
   DEMO_WATCHLIST_NAME,
   DEMO_WATCHLIST_SYMBOLS,
 } from '@pennystocktrader/test-kit';
+import {
+  buildSeedUniverseQuotes,
+  INITIAL_MARKET_UNIVERSE,
+} from './market-data/index.js';
 
 export function buildDemoSeedInput(now = new Date('2026-05-25T14:30:00.000Z')) {
+  const marketDataQuotes = buildSeedUniverseQuotes(now);
+
   return {
     alerts: [
       {
@@ -88,17 +94,20 @@ export function buildDemoSeedInput(now = new Date('2026-05-25T14:30:00.000Z')) {
         type: 'MARKET' as const,
       },
     ],
-    quoteSnapshots: [
-      {
-        asOf: now,
-        changeAmount: '0.2500',
-        changePercent: '6.2500',
-        lastPrice: '4.2500',
-        source: 'demo-seed',
-        symbol: 'SNDL',
-        volume: 8200000,
-      },
-    ],
+    instrumentBars1m: marketDataQuotes.map((quote) => ({
+      bucketStart: new Date(Math.floor(quote.asOf.getTime() / 60_000) * 60_000),
+      closePrice: quote.lastPrice,
+      highPrice: quote.lastPrice,
+      lowPrice: quote.lastPrice,
+      openPrice: quote.lastPrice,
+      quoteCount: 1,
+      sourceDelayMinutes: quote.sourceDelayMinutes,
+      sourceProvider: quote.sourceProvider,
+      symbol: quote.symbol,
+      volume: quote.volume,
+    })),
+    instrumentQuoteSnapshots: marketDataQuotes,
+    instruments: INITIAL_MARKET_UNIVERSE,
     user: {
       displayName: DEMO_USER_DISPLAY_NAME,
       email: DEMO_USER_EMAIL,

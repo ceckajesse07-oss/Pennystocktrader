@@ -45,6 +45,12 @@ enum AutomationConditionType {
   PERCENT_CHANGE_BELOW
 }
 
+enum InstrumentExchange {
+  AMEX
+  NASDAQ
+  NYSE
+}
+
 model User {
   id              String           @id @default(cuid())
   email           String           @unique
@@ -194,6 +200,62 @@ model AutomationRule {
   wallet          Wallet                  @relation(fields: [walletId], references: [id], onDelete: Cascade)
 
   @@index([walletId, isActive])
+}
+
+model Instrument {
+  id             String                  @id @default(cuid())
+  symbol         String                  @unique
+  name           String
+  exchange       InstrumentExchange
+  isActive       Boolean                 @default(true)
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  bars1m         InstrumentBar1m[]
+  quoteSnapshots InstrumentQuoteSnapshot[]
+
+  @@map("instruments")
+}
+
+model InstrumentQuoteSnapshot {
+  id                 String      @id @default(cuid())
+  instrumentId       String
+  bidPrice           Decimal?    @db.Decimal(18, 4)
+  askPrice           Decimal?    @db.Decimal(18, 4)
+  lastPrice          Decimal     @db.Decimal(18, 4)
+  changeAmount       Decimal     @db.Decimal(18, 4)
+  changePercent      Decimal     @db.Decimal(18, 4)
+  volume             Int
+  sourceProvider     String
+  sourceDelayMinutes Int
+  isHalted           Boolean     @default(false)
+  asOf               DateTime
+  receivedAt         DateTime    @default(now())
+  instrument         Instrument  @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@unique([instrumentId, asOf])
+  @@index([instrumentId, asOf])
+  @@map("instrument_quote_snapshots")
+}
+
+model InstrumentBar1m {
+  id                 String      @id @default(cuid())
+  instrumentId       String
+  bucketStart        DateTime
+  openPrice          Decimal     @db.Decimal(18, 4)
+  highPrice          Decimal     @db.Decimal(18, 4)
+  lowPrice           Decimal     @db.Decimal(18, 4)
+  closePrice         Decimal     @db.Decimal(18, 4)
+  volume             Int
+  quoteCount         Int         @default(1)
+  sourceProvider     String
+  sourceDelayMinutes Int
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  instrument         Instrument  @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@unique([instrumentId, bucketStart])
+  @@index([instrumentId, bucketStart])
+  @@map("instrument_bars_1m")
 }
 
 model QuoteSnapshot {

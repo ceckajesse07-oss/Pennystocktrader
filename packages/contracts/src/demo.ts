@@ -12,6 +12,10 @@ export const holdingSchema = z.object({
 export const demoOverviewResponseSchema = z.object({
   alertsCount: z.number().int().nonnegative(),
   automationRulesCount: z.number().int().nonnegative(),
+  marketData: z.object({
+    providerSources: z.array(z.string()),
+    supportedUniverseCount: z.number().int().nonnegative(),
+  }),
   user: z.object({
     displayName: z.string(),
     email: z.string().email(),

@@ -18,6 +18,7 @@
     "db:generate": "pnpm --filter @pennystocktrader/db db:generate",
     "db:migrate": "pnpm --filter @pennystocktrader/db db:migrate",
     "db:seed": "pnpm --filter @pennystocktrader/db db:seed",
+    "market-data:sync": "pnpm --filter @pennystocktrader/db market-data:sync",
     "setup:local": "pnpm dev:infra && pnpm db:migrate && pnpm db:seed"
   },
   "devDependencies": {
