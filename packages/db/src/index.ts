@@ -4,6 +4,7 @@ import { DEMO_USER_EMAIL } from '@pennystocktrader/test-kit';
 import { prisma } from './client.js';
 export { buildDemoSeedInput } from './demo-seed.js';
 export { prisma } from './client.js';
+export * from './market-data/index.js';
 export { seedDatabase } from './seedDatabase.js';
 
 function decimalToNumber(value: { toNumber(): number } | number) {
@@ -38,17 +39,30 @@ export async function getDemoOverview(): Promise<DemoOverviewResponse | null> {
   }
 
   const symbols = user.wallet.holdings.map((holding) => holding.symbol);
-  const snapshots = await prisma.quoteSnapshot.findMany({
-    where: { symbol: { in: symbols } },
+  const snapshots = await prisma.instrumentQuoteSnapshot.findMany({
+    where: {
+      instrument: {
+        symbol: { in: symbols },
+      },
+    },
+    include: {
+      instrument: {
+        select: { symbol: true },
+      },
+    },
     orderBy: { asOf: 'desc' },
   });
 
   const latestBySymbol = new Map();
   for (const snapshot of snapshots) {
-    if (!latestBySymbol.has(snapshot.symbol)) {
-      latestBySymbol.set(snapshot.symbol, snapshot);
+    if (!latestBySymbol.has(snapshot.instrument.symbol)) {
+      latestBySymbol.set(snapshot.instrument.symbol, snapshot);
     }
   }
+
+  const supportedUniverseCount = await prisma.instrument.count({
+    where: { isActive: true },
+  });
 
   const holdings = user.wallet.holdings.map((holding) => {
     const averageCost = decimalToNumber(holding.averageCost);
@@ -84,6 +98,12 @@ export async function getDemoOverview(): Promise<DemoOverviewResponse | null> {
   return {
     alertsCount: user.alerts.length,
     automationRulesCount: user.automationRules.length,
+    marketData: {
+      providerSources: Array.from(
+        new Set(snapshots.map((snapshot) => snapshot.sourceProvider)),
+      ).sort(),
+      supportedUniverseCount,
+    },
     user: {
       displayName: user.displayName,
       email: user.email,
